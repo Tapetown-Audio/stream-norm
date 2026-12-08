@@ -1,0 +1,55 @@
+{
+  "name": "@tapetown-audio/stream-norm",
+  "version": "1.0.0",
+  "description": "Zero-dependency ITU-R BS.1770-4 / EBU R128 loudness analyzer, 8-platform streaming normalization simulator, WAV reader, and headroom matrix library.",
+  "author": {
+    "name": "Tapetown Studio (Rasmus Bredvig & Gustav Scheel)",
+    "url": "https://www.tapetownstudio.com/"
+  },
+  "contributors": [
+    {
+      "name": "Rasmus Bredvig",
+      "url": "https://www.tapetownstudio.com/rasmus-bredvig"
+    },
+    {
+      "name": "Gustav Scheel",
+      "url": "https://www.tapetownstudio.com/gustav-scheel"
+    }
+  ],
+  "homepage": "https://loudness.tapetownstudio.com/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Tapetown-Audio/stream-norm.git",
+    "directory": "packages/core"
+  },
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "files": [
+    "src/"
+  ],
+  "scripts": {
+    "test": "node --test test/stream-norm.test.js"
+  },
+  "keywords": [
+    "audio",
+    "lufs",
+    "lra",
+    "itu-r-bs-1770",
+    "ebu-r128",
+    "loudness",
+    "streaming-normalization",
+    "true-peak",
+    "plr",
+    "mastering",
+    "wav",
+    "web-audio"
+  ],
+  "license": "MIT"
+}

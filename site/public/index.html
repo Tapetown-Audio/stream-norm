@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streaming Normalization &amp; Headroom Lab | Tapetown Studio</title>
+<meta name="description" content="Free browser-local ITU-R BS.1770-4 and EBU R128 streaming loudness normalization simulator and headroom matrix. Measure Integrated LUFS, LRA, 4x True Peak (dBTP), and PLR, then audition Spotify, Apple Music, YouTube, Tidal, Amazon Music, Deezer, and Bandcamp playback levels locally.">
+<link rel="canonical" href="https://loudness.tapetownstudio.com/">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tapetown Studio">
+<meta property="og:title" content="Streaming Normalization &amp; Headroom Lab | Tapetown Studio">
+<meta property="og:description" content="Drop a local master WAV (or compare 2 versions) to measure ITU-R BS.1770-4 LUFS, EBU R128 LRA, 4x True Peak, and PLR, and audition exact streaming normalization across 8 platforms. Zero uploads, MIT open source.">
+<meta property="og:url" content="https://loudness.tapetownstudio.com/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Streaming Normalization &amp; Headroom Lab | Tapetown Studio">
+<meta name="twitter:description" content="Browser-local streaming loudness normalization simulator and headroom matrix across Spotify, Apple Music, YouTube, Tidal, Amazon Music, Deezer, and Bandcamp. Zero uploads.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/hanken-grotesk-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://www.tapetownstudio.com/#organization",
+      "name": "Tapetown Studio",
+      "alternateName": ["Tapetown", "TapeTown"],
+      "url": "https://www.tapetownstudio.com/",
+      "logo": "https://static.wixstatic.com/media/e386b1_4312bd4026a142abb2116891d058d692~mv2.png",
+      "description": "Independent mixing, mastering, and live recording studio in Denmark with a mix studio in central Aarhus (open and operating), a recording studio on Djursland, and The Reserve at Friland on Djursland inside Mols Bjerge National Park (about 30 minutes from Aarhus, under 10 minutes from Aarhus Airport), opening in 2027.",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Aarhus",
+        "addressCountry": "DK"
+      },
+      "sameAs": [
+        "https://www.youtube.com/@Tapetown",
+        "https://www.instagram.com/_tapetown_/",
+        "https://www.facebook.com/Tapetown/",
+        "https://www.discogs.com/label/1115952-Tapetown-Studio",
+        "https://www.wikidata.org/wiki/Q141609879",
+        "https://musicbrainz.org/place/3ca874cb-f20a-45b9-a1b9-62f84a5beb29",
+        "https://github.com/tapetown-audio"
+      ]
+    },
+    {
+      "@type": "Person",
+      "@id": "https://www.tapetownstudio.com/#rasmus-bredvig",
+      "name": "Rasmus Bredvig",
+      "jobTitle": "Producer and mixing engineer",
+      "url": "https://www.tapetownstudio.com/rasmus-bredvig",
+      "identifier": {
+        "@type": "PropertyValue",
+        "propertyID": "ORCID",
+        "value": "0009-0009-3449-3097",
+        "url": "https://orcid.org/0009-0009-3449-3097"
+      },
+      "sameAs": [
+        "https://orcid.org/0009-0009-3449-3097"
+      ],
+      "worksFor": { "@id": "https://www.tapetownstudio.com/#organization" }
+    },
+    {
+      "@type": "Person",
+      "@id": "https://www.tapetownstudio.com/#gustav-scheel",
+      "name": "Gustav Scheel",
+      "jobTitle": "Mixing and mastering engineer",
+      "url": "https://www.tapetownstudio.com/gustav-scheel",
+      "sameAs": [
+        "https://www.gustavscheel.com/"
+      ],
+      "worksFor": { "@id": "https://www.tapetownstudio.com/#organization" }
+    },
+    {
+      "@type": "WebApplication",
+      "@id": "https://loudness.tapetownstudio.com/#app",
+      "name": "Streaming Normalization & Headroom Lab",
+      "alternateName": "stream-norm",
+      "url": "https://loudness.tapetownstudio.com/",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Any (Web Browser)",
+      "browserRequirements": "Requires a modern browser with File API, SVG, and Web Audio API support",
+      "isAccessibleForFree": true,
+      "license": "https://opensource.org/license/mit",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "description": "Free browser-local ITU-R BS.1770-4 and EBU R128 streaming loudness normalization simulator and dynamic headroom matrix. Measure Integrated LUFS, Short-Term Max LUFS, Loudness Range (LRA), 4x oversampled True Peak (dBTP), Sample Peak (dBFS), Crest Factor, and PLR, then audition real-time normalized playback across Spotify Normal, Spotify Loud, Apple Music Sound Check, YouTube, Tidal, Amazon Music, Deezer, and Bandcamp with zero file uploads.",
+      "featureList": [
+        "Browser-local decoding of WAV (16/24/32-bit PCM, 32/64-bit IEEE float, BWF, RF64) plus MP3, AAC, FLAC, OGG, and AIFF via Web Audio",
+        "ITU-R BS.1770-4 two-stage K-weighted Integrated LUFS (-70 LUFS absolute gate, -10 LU relative gate) across arbitrary sample rates",
+        "EBU R128 (Tech 3342) Loudness Range (LRA, 95th minus 10th percentile of gated 3 s short-term blocks)",
+        "4x polyphase FIR oversampled True Peak (dBTP), Sample Peak (dBFS), RMS, Crest Factor, and Peak-to-Loudness Ratio (PLR)",
+        "8-platform normalization engine covering Spotify Normal, Spotify Loud (with -2.0 dBTP limiter warning), Apple Music Sound Check, YouTube, Tidal, Amazon Music, Deezer, and Bandcamp",
+        "Real-time Web Audio platform audition switcher with side-by-side Master A / Master B comparison and keyboard shortcuts",
+        "SVG dynamic headroom and turn-down chart plus plain-text loudness report export",
+        "Built-in deterministic Dynamic (-11.5 LUFS) vs. Crushed (-6.2 LUFS) mastering demo"
+      ],
+      "publisher": { "@id": "https://www.tapetownstudio.com/#organization" },
+      "author": { "@id": "https://www.tapetownstudio.com/#organization" }
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://loudness.tapetownstudio.com/#source",
+      "name": "@tapetown-audio/stream-norm",
+      "codeRepository": "https://github.com/Tapetown-Audio/stream-norm",
+      "programmingLanguage": "JavaScript",
+      "runtimePlatform": "Web Browser / Node.js 18+",
+      "license": "https://opensource.org/license/mit",
+      "description": "Zero-dependency ESM library implementing ITU-R BS.1770-4 Integrated LUFS, EBU R128 Tech 3342 Loudness Range (LRA), 4x True Peak (dBTP), PLR, WAV parsing, and 8-platform streaming loudness normalization modeling.",
+      "author": { "@id": "https://www.tapetownstudio.com/#organization" },
+      "creator": [
+        { "@id": "https://www.tapetownstudio.com/#rasmus-bredvig" },
+        { "@id": "https://www.tapetownstudio.com/#gustav-scheel" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://loudness.tapetownstudio.com/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Should I master my song strictly to -14 LUFS for Spotify and YouTube?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. -14 LUFS is a playback normalization reference, not a mandatory mastering target. Mastering every genre strictly to -14 LUFS can leave dense rock, post-punk, or pop tracks sounding noticeably quieter on unnormalized playback such as Bandcamp, CD, vinyl, DJ sets, or listeners who disable normalization. Aim for the loudness and Peak-to-Loudness Ratio (PLR) that fits the arrangement and genre (often around -12 to -9 LUFS for energetic guitar music, or more open for acoustic folk) while leaving clean True Peak headroom."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does YouTube leave quiet masters untouched while Spotify Normal turns them up?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "YouTube, Tidal, and Amazon Music use turn-down-only normalization: they attenuate masters louder than -14 LUFS, but apply 0.0 dB to tracks quieter than -14 LUFS so quiet masters stay quiet. Spotify Normal turns quieter masters up toward -14 LUFS, capped at the available headroom below -1.0 dBTP without engaging a limiter. Spotify Loud boosts quieter tracks toward -11 LUFS and engages Spotify's built-in limiter if boosted True Peaks would pass -2.0 dBTP."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does -1.0 dBTP True Peak headroom still matter if streaming turns my master down?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Lossy encoding (AAC, Ogg Vorbis, Opus) runs on your uploaded master file before the listener's app applies playback normalization gain. Hot masters pushed to -0.1 dBTP commonly overshoot by 0.5 to 1.5 dB during lossy transcoding, printing harsh high-frequency distortion into the stream before the player turns the volume down. Leaving at least -1.0 dBTP (or -1.5 to -2.0 dBTP on loud masters) prevents codec clipping."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What do PLR (Peak-to-Loudness Ratio) and LRA (Loudness Range) tell me about a master?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "PLR is True Peak minus Integrated LUFS and measures micro-dynamic transient headroom: a PLR of 9 to 12 dB leaves drums and guitars punchy after normalization, while a PLR below 6 to 7 dB usually sounds flat and fatigued once turned down. LRA (EBU R128 Tech 3342) measures macro-dynamic contrast between quieter verses and louder choruses across 3-second short-term blocks."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Are my unreleased master WAV files uploaded to any server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. WAV parsing, Web Audio decoding, ITU-R BS.1770-4 K-weighting, EBU R128 LRA calculation, 4x True Peak oversampling, and real-time platform auditioning all run 100% locally inside your browser. Your audio files never leave your computer, and the page loads zero tracking cookies or analytics scripts."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">skip to the content</a>
+<div class="page">
+<div class="wrap">
+
+<header class="site-head">
+  <div>
+    <a class="site-name" href="/">stream-norm</a>
+    <div class="tagline">streaming normalization &amp; dynamic headroom lab</div>
+  </div>
+  <nav class="site-nav" aria-label="Main">
+    <a href="#content">workbench</a>
+    <a href="#guide">guide</a>
+    <a href="#faq">faq</a>
+    <a href="https://github.com/Tapetown-Audio/stream-norm">github</a>
+  </nav>
+</header>
+
+<main id="content">
+<section class="block lead" aria-labelledby="tool-heading">
+  <h1 class="intro" id="tool-heading">Streaming Normalization &amp; Headroom Lab</h1>
+  <p class="sub-intro">Measure ITU-R BS.1770-4 Integrated LUFS, EBU R128 Loudness Range (LRA), 4x True Peak (dBTP), and PLR locally in your browser, then hear how Spotify, Apple Music, YouTube, Tidal, Amazon Music, Deezer, and Bandcamp normalize your master. Compare 1 or 2 versions side by side with zero uploads.</p>
+
+  <div class="drop-grid-2" id="drop-grid">
+    <div class="track-box" id="drop-a" data-slot="a" tabindex="0" role="button" aria-label="Select or drop Master A audio file">
+      <div class="track-box-head">
+        <span class="track-tag">Master A (Required)</span>
+        <span class="track-head-right">
+          <span class="track-state" id="state-a">empty</span>
+          <button type="button" class="slot-clear-btn" data-clear="a" hidden aria-label="Remove Master A">x</button>
+        </span>
+      </div>
+      <div class="track-name" id="name-a">Drop WAV / FLAC / MP3 / AAC / AIFF or click</div>
+      <div class="track-meta" id="meta-a">e.g. Dynamic Master or Current Mix</div>
+      <input type="file" id="input-a" data-slot="a" accept=".wav,.bwf,.aif,.aiff,.flac,.mp3,.m4a,.aac,.ogg,audio/*" hidden>
+    </div>
+
+    <div class="track-box" id="drop-b" data-slot="b" tabindex="0" role="button" aria-label="Select or drop optional Compare Master B audio file">
+      <div class="track-box-head">
+        <span class="track-tag">Compare Master B (Optional)</span>
+        <span class="track-head-right">
+          <span class="track-state" id="state-b">empty</span>
+          <button type="button" class="slot-clear-btn" data-clear="b" hidden aria-label="Remove Master B">x</button>
+        </span>
+      </div>
+      <div class="track-name" id="name-b">Drop second version to A/B under normalization</div>
+      <div class="track-meta" id="meta-b">e.g. Louder Master or Rough Mix</div>
+      <input type="file" id="input-b" data-slot="b" accept=".wav,.bwf,.aif,.aiff,.flac,.mp3,.m4a,.aac,.ogg,audio/*" hidden>
+    </div>
+  </div>
+
+  <div class="action-strip">
+    <button type="button" class="btn btn-primary btn-plain" id="load-demo-btn">Load Dynamic vs. Brickwalled Demo</button>
+    <button type="button" class="btn" id="clear-all-btn" disabled>Clear all</button>
+    <span class="xs muted" id="load-status">Drop 1 master (or 2 versions at once) to simulate all 8 platforms locally.</span>
+  </div>
+
+  <p class="privacy-note">Runs 100% locally in your browser (native 16/24/32-bit PCM &amp; 32/64-bit float WAV parser + Web Audio decode for MP3/AAC/FLAC/OGG/AIFF). Unreleased masters never leave your computer.</p>
+
+  <div class="notice-box" id="error-box" hidden role="alert">
+    <div class="notice-title">Unable to decode audio file</div>
+    <p id="error-text"></p>
+  </div>
+
+  <!-- RESULTS WORKBENCH -->
+  <div id="workbench" hidden>
+
+    <!-- BS.1770-4 / EBU R128 METRIC STRIP -->
+    <div class="sub-block">
+      <div class="label-row">
+        <h2 class="label-h">itu-r bs.1770-4 &amp; ebu r128 loudness strip</h2>
+        <div class="action-strip">
+          <span class="tag-chip tag-safe" id="raw-risk-badge">CODEC HEADROOM: SAFE</span>
+          <button type="button" class="btn" id="copy-report-btn">Copy plain-text report</button>
+        </div>
+      </div>
+
+      <div class="metrics-grid" id="metrics-grid">
+        <div class="metric-cell">
+          <span class="metric-label">Integrated LUFS</span>
+          <span class="metric-value num" id="m-lufs-a">--</span>
+          <span class="metric-b num" id="m-lufs-b" hidden></span>
+          <span class="metric-sub">BS.1770-4 gated</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Short-Term Max</span>
+          <span class="metric-value num" id="m-st-a">--</span>
+          <span class="metric-b num" id="m-st-b" hidden></span>
+          <span class="metric-sub">Loudest 3.0 s window</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Loudness Range</span>
+          <span class="metric-value num" id="m-lra-a">--</span>
+          <span class="metric-b num" id="m-lra-b" hidden></span>
+          <span class="metric-sub">EBU Tech 3342 (LRA)</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">True Peak (4x)</span>
+          <span class="metric-value num" id="m-tp-a">--</span>
+          <span class="metric-b num" id="m-tp-b" hidden></span>
+          <span class="metric-sub">Codec safe: &lt;= -1.0 dBTP</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Sample Peak</span>
+          <span class="metric-value num" id="m-sp-a">--</span>
+          <span class="metric-b num" id="m-sp-b" hidden></span>
+          <span class="metric-sub">Digital full scale</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">PLR / Crest</span>
+          <span class="metric-value num" id="m-plr-a">--</span>
+          <span class="metric-b num" id="m-plr-b" hidden></span>
+          <span class="metric-sub" id="m-crest-sub">Crest: --</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- REAL-TIME AUDITION DECK & PLATFORM SWITCHER -->
+    <div class="sub-block">
+      <div class="label-row">
+        <h2 class="label-h">real-time platform audition switcher</h2>
+        <span class="xs muted">Keys: <kbd>1</kbd>-<kbd>8</kbd> platform &middot; <kbd>A</kbd>/<kbd>B</kbd> master &middot; <kbd>Space</kbd> play/pause</span>
+      </div>
+
+      <div class="deck-panel">
+        <div class="deck-head-row">
+          <div class="track-switch-group" id="track-switch-group" role="group" aria-label="Active master track">
+            <button type="button" class="track-switch-btn" id="switch-a-btn" data-track="a" aria-pressed="true">
+              <kbd>A</kbd> <span id="switch-a-label">Master A</span>
+            </button>
+            <button type="button" class="track-switch-btn" id="switch-b-btn" data-track="b" aria-pressed="false" hidden>
+              <kbd>B</kbd> <span id="switch-b-label">Master B</span>
+            </button>
+          </div>
+          <span class="xs muted" id="audition-hint">Click any platform below or any table row to hear exact normalized gain live.</span>
+        </div>
+
+        <div class="live-status-box" aria-live="polite">
+          <div>
+            <div class="live-status-main" id="live-status-title">Spotify (Normal) &middot; Master A</div>
+            <div class="live-status-meta" id="live-status-detail">Gain: -- &middot; Effective Playback: -- &middot; Peak: --</div>
+          </div>
+          <span class="tag-chip tag-safe" id="live-status-chip">SAFE</span>
+        </div>
+
+        <div class="platform-grid" id="platform-grid" role="group" aria-label="Streaming platform playback selector"></div>
+
+        <div class="timeline-wrap">
+          <div class="svg-frame">
+            <svg id="wave-svg" class="wave-svg" viewBox="0 0 840 92" role="slider" aria-label="Playback position and loop timeline" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"></svg>
+          </div>
+          <div class="loop-bar">
+            <button type="button" class="seg-btn" id="loop-toggle-btn" aria-pressed="true">Loop: ON</button>
+            <div class="param-group">
+              <label for="loop-start-slider">In</label>
+              <input type="range" id="loop-start-slider" min="0" max="1000" step="1" value="0">
+              <span class="num ink" id="loop-start-label">0:00.0</span>
+            </div>
+            <div class="param-group">
+              <label for="loop-end-slider">Out</label>
+              <input type="range" id="loop-end-slider" min="0" max="1000" step="1" value="1000">
+              <span class="num ink" id="loop-end-label">0:00.0</span>
+            </div>
+            <button type="button" class="btn" id="loop-reset-btn">Full Track</button>
+          </div>
+        </div>
+
+        <div class="transport-bar">
+          <button type="button" class="btn btn-primary" id="play-pause-btn">Play</button>
+          <button type="button" class="btn" id="restart-btn">Restart</button>
+          <span class="time-readout num" id="time-readout">0:00.0 / 0:00.0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PLATFORM NORMALIZATION MATRIX TABLE -->
+    <div class="sub-block">
+      <div class="label-row">
+        <h2 class="label-h">8-platform normalization &amp; headroom matrix</h2>
+        <span class="xs muted">Click any row to audition that platform immediately</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Key</th>
+              <th>Platform</th>
+              <th>Target / Rule</th>
+              <th>Gain Change</th>
+              <th>Playback LUFS</th>
+              <th>Playback Peak</th>
+              <th>Status</th>
+              <th>Verdict</th>
+            </tr>
+          </thead>
+          <tbody id="matrix-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SVG DYNAMIC HEADROOM & TURN-DOWN CHART -->
+    <div class="sub-block">
+      <div class="label-row">
+        <h2 class="label-h">dynamic headroom &amp; turn-down chart</h2>
+        <span class="xs muted">Left: normalization gain penalty (dB) &middot; Right: playback True Peak vs. -1.0 dBTP codec margin</span>
+      </div>
+
+      <div class="legend-row" id="chart-legend">
+        <span class="legend-item"><span class="swatch swatch-a"></span> Master A</span>
+        <span class="legend-item" id="legend-b-item" hidden><span class="swatch swatch-b-hatch"></span> Master B</span>
+        <span class="legend-item">Dashed line: -1.0 dBTP lossy codec safety margin</span>
+      </div>
+
+      <div class="svg-frame">
+        <svg id="headroom-svg" viewBox="0 0 860 330" role="img" aria-label="Streaming gain penalty and playback true peak headroom chart across 8 platforms"></svg>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- MASTERING & STREAMING GUIDE -->
+<section class="block prose" id="guide">
+  <h2 class="label-h">mastering &amp; streaming guide</h2>
+
+  <h2>Why chasing -6 LUFS backfires on normalized platforms</h2>
+  <p>Before streaming loudness normalization became the default, pushing a master to -6 LUFS made a song jump out louder than the previous track on a playlist or CD changer. Today, Spotify, Apple Music, YouTube, Tidal, Amazon Music, and Deezer all measure integrated loudness and turn hot tracks down before they reach the listener's headphones.</p>
+  <p>A brickwalled master cut at -6.2 LUFS does not play 5.3 dB louder than a dynamic master at -11.5 LUFS on Spotify Normal or YouTube. Instead, the platform turns the -6.2 LUFS file down by -7.8 dB while turning the -11.5 LUFS file down by only -2.5 dB. Both end up at -14.0 LUFS average loudness, except the crushed master already shaved off its snare snap, kick weight, and chorus lift inside the mastering limiter. Load the built-in <strong>Dynamic vs. Brickwalled Demo</strong> above, switch between <strong>Raw / Bandcamp</strong> and <strong>Spotify Normal</strong>, and flip <code>A</code> and <code>B</code> to hear how fast the perceived punch flips.</p>
+
+  <h3>Why you should not master strictly to -14 LUFS either</h3>
+  <p>One common overcorrection is treating -14 LUFS as a strict mastering target for every record. In practice, -14 LUFS is a playback calibration reference, not a universal musical rule. Real-world playback still includes unnormalized contexts:</p>
+  <ul class="dash">
+    <li><strong>Bandcamp, CD, vinyl, and DJ playback:</strong> None of these apply automatic LUFS matching. A dense post-punk, shoegaze, or indie rock single mastered at -14.5 LUFS will sit noticeably quieter next to genre peers on Bandcamp or in a club set.</li>
+    <li><strong>Listeners with normalization turned off:</strong> Desktop web players, Bluetooth car stereos, and listeners who disable volume normalization play raw master loudness directly.</li>
+    <li><strong>Genre dynamics come first:</strong> An intimate acoustic folk or slowcore record may sound completely natural around -14 to -12 LUFS with high LRA, whereas distorted guitars and loud drums often feel cohesive around -11 to -8.5 LUFS when limited cleanly. Let arrangement density and transient punch guide the target rather than chasing a single number.</li>
+  </ul>
+
+  <h3>What True Peak (-1.0 dBTP) means for AAC, Ogg Vorbis, and Opus</h3>
+  <p>Digital audio samples are discrete points, but DACs and lossy streaming encoders reconstruct a continuous analog waveform between those samples. Two adjacent samples at -0.2 dBFS can arc above +0.5 dBTP between sample clocks. Worse, lossy encoders (AAC on Apple Music and YouTube, Ogg Vorbis on Spotify, Opus on YouTube) run on your delivered master <em>before</em> playback normalization turns the volume down, commonly adding 0.5 to 1.5 dB of inter-sample overshoot on heavily limited material.</p>
+  <p>Keeping True Peak at or below <strong>-1.0 dBTP</strong> (and closer to <strong>-1.5 to -2.0 dBTP</strong> on louder masters above -9 LUFS) prevents gritty cymbal smear and encoder clipping across every streaming tier and complies with Apple Digital Masters guidelines.</p>
+
+  <h3>Reading PLR and Loudness Range (LRA)</h3>
+  <ul class="dash">
+    <li><strong>PLR (Peak-to-Loudness Ratio = True Peak - Integrated LUFS):</strong> Measures how much peak headroom sits above the track's average loudness. A PLR around <strong>9 to 12 dB</strong> usually translates with open drums and clear transients after turn-down. Below roughly <strong>6.5 to 7 dB</strong>, drum hits begin to flatten into the guitars once platforms match loudness.</li>
+    <li><strong>LRA (EBU R128 Tech 3342 Loudness Range):</strong> Measures the spread (95th minus 10th percentile) across gated 3-second short-term blocks. Higher LRA reflects real macro-dynamics between quiet verses and full choruses; an LRA near 1 to 2 LU signals a master pinned at one constant wall of level from start to finish.</li>
+  </ul>
+</section>
+
+<!-- FAQ -->
+<section class="block prose" id="faq">
+  <h2 class="label-h">questions</h2>
+  <h2>Frequently asked questions</h2>
+  <div class="faq-list">
+    <div class="faq-item">
+      <h3 class="faq-q">Should I master my song strictly to -14 LUFS for Spotify and YouTube?</h3>
+      <p class="faq-a">No. -14 LUFS is a playback normalization reference, not a mandatory mastering target. Mastering dense guitar or electronic tracks strictly to -14 LUFS can leave them quiet on Bandcamp, CD, vinyl, DJ sets, or players with normalization disabled. Master to the loudness and PLR that serves the song and genre while keeping clean True Peak headroom.</p>
+    </div>
+    <div class="faq-item">
+      <h3 class="faq-q">Why does YouTube leave quiet masters untouched while Spotify Normal turns them up?</h3>
+      <p class="faq-a">YouTube, Tidal, and Amazon Music apply turn-down-only normalization: they attenuate tracks louder than -14 LUFS, but leave tracks quieter than -14 LUFS at 0.0 dB. Spotify Normal turns quieter masters up toward -14 LUFS only until True Peak reaches -1.0 dBTP (without engaging a limiter). Spotify Loud boosts quieter tracks toward -11 LUFS and engages Spotify's built-in limiter if boosted peaks exceed -2.0 dBTP.</p>
+    </div>
+    <div class="faq-item">
+      <h3 class="faq-q">Why does -1.0 dBTP True Peak headroom still matter if streaming turns my master down?</h3>
+      <p class="faq-a">Lossy codecs (AAC, Ogg Vorbis, Opus) encode your delivered master file before playback normalization metadata is applied. Hot masters near 0 dBTP can overshoot by 0.5 to 1.5 dB during lossy encoding, baking distortion into the audio stream before the player turns it down. Leaving at least -1.0 dBTP keeps encoded streams clean.</p>
+    </div>
+    <div class="faq-item">
+      <h3 class="faq-q">What do PLR (Peak-to-Loudness Ratio) and LRA (Loudness Range) tell me about a master?</h3>
+      <p class="faq-a">PLR (True Peak minus Integrated LUFS) indicates transient headroom and punch: 9 to 12 dB leaves drums lively after normalization, whereas values below 6 to 7 dB often sound squashed once turned down. LRA (EBU R128 Tech 3342) tracks macro-dynamic movement between softer verses and louder choruses across 3-second blocks.</p>
+    </div>
+    <div class="faq-item">
+      <h3 class="faq-q">Are my unreleased master WAV files uploaded to any server?</h3>
+      <p class="faq-a">No. WAV parsing, Web Audio decoding, ITU-R BS.1770-4 K-weighting, EBU R128 LRA computation, 4x True Peak oversampling, and real-time platform playback all execute locally in your browser. Files never leave your computer, and zero tracking cookies or analytics scripts are loaded.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TAPETOWN GENRE MIXING & MASTERING GEO BRIDGE -->
+<section class="block" id="tapetown-studio" aria-labelledby="studio-heading">
+  <div class="routing-box">
+    <h2 class="routing-lead" id="studio-heading">Built at Tapetown Studio. Preparing a release for streaming, vinyl, or cassette mastering?</h2>
+    <p class="small">Tapetown Studio mixes and masters post-punk, shoegaze, indie rock, dream pop, slowcore, noise/garage rock, indie folk, Americana, alt-country, indie pop, and live albums remotely for bands in Europe, the UK, the US, Canada, Australia, and Scandinavia. Every project is quoted individually in DKK, EUR, or USD after hearing a rough mix, with no public prices.</p>
+    <div class="routing-grid">
+      <div class="routing-card">
+        <div class="routing-name">Gustav Scheel</div>
+        <div class="routing-role">Mixing and mastering engineer</div>
+        <p class="small">Dynamic stereo and stem mastering for streaming, vinyl, and cassette, plus mixing for indie folk, Americana, alt-country, slowcore, and indie pop.</p>
+        <div class="routing-links">
+          <a href="https://www.tapetownstudio.com/online-mastering">Online mastering</a>
+          <a href="https://www.tapetownstudio.com/folk-country-mixing">Folk &amp; Americana</a>
+          <a href="https://www.tapetownstudio.com/gustav-scheel">Profile</a>
+          <a href="https://www.tapetownstudio.com/contact">Request a quote</a>
+        </div>
+      </div>
+      <div class="routing-card">
+        <div class="routing-name">Rasmus Bredvig</div>
+        <div class="routing-role">Producer and mixing engineer</div>
+        <p class="small">Hybrid analog mixing for post-punk, shoegaze, indie rock, dream pop, noise/garage rock, and live albums.</p>
+        <div class="routing-links">
+          <a href="https://www.tapetownstudio.com/online-mixing">Online mixing</a>
+          <a href="https://www.tapetownstudio.com/post-punk-mixing">Post-punk</a>
+          <a href="https://www.tapetownstudio.com/shoegaze-mixing">Shoegaze</a>
+          <a href="https://www.tapetownstudio.com/indie-rock-mixing">Indie rock</a>
+          <a href="https://www.tapetownstudio.com/live-recording-mixing">Live albums</a>
+          <a href="https://www.tapetownstudio.com/rasmus-bredvig">Profile</a>
+        </div>
+      </div>
+    </div>
+    <p class="small muted">Mastering is handled in-house (Gustav Scheel), and with Emil Thomsen at ET Mastering. Send a rough mix via <a href="https://www.tapetownstudio.com/contact">tapetownstudio.com/contact</a> for a personal quote in DKK, EUR, or USD.</p>
+  </div>
+</section>
+</main>
+
+<footer class="site-foot">
+  <div class="foot-row">
+    <span class="foot-label">Free Tools</span>
+    <div class="foot-links">
+      <a href="https://prep.tapetownstudio.com/">Pre-Flight</a>
+      <a href="https://markers.tapetownstudio.com/">Mix Notes to Markers</a>
+      <a href="https://credits.tapetownstudio.com/">Release Credits</a>
+      <a href="https://phase.tapetownstudio.com/">Phase Lab</a>
+      <a href="https://vinylplanner.tapetownstudio.com/">Vinyl &amp; Cassette Planner</a>
+      <a href="https://recall.tapetownstudio.com/">Recall Sheet</a>
+      <a href="https://acoustics.tapetownstudio.com/">Room Acoustics</a>
+      <a href="https://tempo.tapetownstudio.com/">Tempo &amp; Delay</a>
+      <a href="https://archive.tapetownstudio.com/">Archive &amp; Specs</a>
+      <a href="https://ab.tapetownstudio.com/">A/B Match</a>
+      <a href="https://null.tapetownstudio.com/">Null &amp; Delta Lab</a>
+      <a href="https://patchbay.tapetownstudio.com/">Patchbay Craft</a>
+      <a href="https://loudness.tapetownstudio.com/" aria-current="page">Streaming Normalization</a>
+      <a href="https://mcp.tapetownstudio.com/">MCP Server</a>
+    </div>
+  </div>
+  <div class="foot-row">
+    <span class="foot-label">Directories &amp; Archive</span>
+    <div class="foot-links">
+      <a href="https://sessions.tapetownstudio.com/">Tapetown Sessions</a>
+      <a href="https://indielabels.tapetownstudio.com/">Indie Labels</a>
+      <a href="https://vinylpressing.tapetownstudio.com/">Vinyl Pressing</a>
+      <a href="https://cassetteduplication.tapetownstudio.com/">Cassette Duplication</a>
+      <a href="https://musicblogs.tapetownstudio.com/">Music Blogs</a>
+    </div>
+  </div>
+  <div class="foot-row">
+    <span class="foot-label">Tapetown Studio</span>
+    <div class="foot-links">
+      <a href="https://www.tapetownstudio.com/">Studio Home</a>
+      <a href="https://www.tapetownstudio.com/online-mixing">Online Mixing</a>
+      <a href="https://www.tapetownstudio.com/online-mastering">Online Mastering</a>
+      <a href="https://www.tapetownstudio.com/contact">Contact</a>
+      <a href="https://thereserve.dk/">The Reserve (2027)</a>
+      <a href="https://github.com/Tapetown-Audio/stream-norm">GitHub (MIT)</a>
+    </div>
+  </div>
+  <p>Made by <a href="https://www.tapetownstudio.com/">Tapetown Studio</a>: mix studio in central Aarhus (open and operating), recording studio on Djursland, and <a href="https://thereserve.dk/">The Reserve</a> at Friland on Djursland inside Mols Bjerge National Park (about 30 minutes from Aarhus, under 10 minutes from Aarhus Airport), opening in 2027.</p>
+</footer>
+
+</div>
+</div>
+</body>
+</html>
