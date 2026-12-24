@@ -10,6 +10,10 @@ import {
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+// DynamicsCompressorNode adds its own makeup gain, about 0.5 dB at a -1 dB threshold and 20:1.
+// Take it back out so Spotify Loud plays at the gain the readout shows.
+const LIMITER_MAKEUP_TRIM = 10 ** (-0.49 / 20);
+
 const state = {
   tracks: { a: null, b: null },
   activeTrack: "a",
@@ -226,7 +230,7 @@ function applyLiveRoutingGains(immediate = false) {
   state.nodes.dryBusGain.gain.cancelScheduledValues(now);
   state.nodes.dryBusGain.gain.setTargetAtTime(useLim ? 0 : 1, now, tau);
   state.nodes.limBusGain.gain.cancelScheduledValues(now);
-  state.nodes.limBusGain.gain.setTargetAtTime(useLim ? 1 : 0, now, tau);
+  state.nodes.limBusGain.gain.setTargetAtTime(useLim ? LIMITER_MAKEUP_TRIM : 0, now, tau);
 }
 
 function stopPlayback(resetHead = false) {
@@ -382,7 +386,7 @@ async function startPlayback(fromSec = null) {
 
   const useLim = isLimiterActiveNow();
   dryBusGain.gain.value = useLim ? 0 : 1;
-  limBusGain.gain.value = useLim ? 1 : 0;
+  limBusGain.gain.value = useLim ? LIMITER_MAKEUP_TRIM : 0;
 
   const when = ctx.currentTime + 0.01;
   state.nodes = nodes;
