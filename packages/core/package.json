@@ -1,7 +1,7 @@
 {
   "name": "@tapetown-audio/stream-norm",
   "version": "1.0.0",
-  "description": "Zero-dependency ITU-R BS.1770-4 / EBU R128 loudness analyzer, 8-platform streaming normalization simulator, WAV reader, and headroom matrix library.",
+  "description": "Zero-dependency ITU-R BS.1770 / EBU R128 loudness analyzer, 8-platform streaming normalization simulator, WAV reader, and headroom matrix library.",
   "author": {
     "name": "Tapetown Studio (Rasmus Bredvig & Gustav Scheel)",
     "url": "https://www.tapetownstudio.com/"

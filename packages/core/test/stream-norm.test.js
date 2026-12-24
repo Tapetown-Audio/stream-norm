@@ -25,11 +25,11 @@ function makeSine(freqHz, sampleRate, durationSec, amplitude, phaseRad = 0) {
   return out;
 }
 
-test("ITU-R BS.1770-4 integrated LUFS accuracy across 44.1, 48, 88.2, and 96 kHz", () => {
-  // Reference per ITU-R BS.1770-4: 997 Hz stereo sine at -20 dBFS peak (amp = 0.1)
+test("ITU-R BS.1770 integrated LUFS accuracy across 44.1, 48, 88.2, and 96 kHz", () => {
+  // Reference per ITU-R BS.1770: 997 Hz stereo sine at -20 dBFS peak (amp = 0.1)
   // RMS per channel = -23.0103 dBFS; summed stereo (2 ch, G=1) = -20.00 dB.
   // BS.1770 constant -0.691 + K-weighting ~ +0.691 dB at 997 Hz -> ~ -20.00 LUFS.
-  // Specifically, ITU-R BS.1770-4 specifies 0 dBFS stereo 997 Hz sine = -0.691 + 0.691 + 0 = 0?
+  // Specifically, ITU-R BS.1770 specifies 0 dBFS stereo 997 Hz sine = -0.691 + 0.691 + 0 = 0?
   // Wait: peak 1.0 -> RMS = 1/sqrt(2), mean square per channel = 0.5, stereo sum = 1.0 (0 dB).
   // At 997 Hz, K-weighting gain is approx +0.69 dB, so -0.691 + 0.69 = 0.00 LUFS for peak=1.0 stereo,
   // and -20.00 LUFS for peak=0.1 (-20 dBFS) stereo!
@@ -48,7 +48,7 @@ test("ITU-R BS.1770-4 integrated LUFS accuracy across 44.1, 48, 88.2, and 96 kHz
   }
 });
 
-test("ITU-R BS.1770-4 relative gate (-10 LU) excludes quiet passages from integrated LUFS", () => {
+test("ITU-R BS.1770 relative gate (-10 LU) excludes quiet passages from integrated LUFS", () => {
   const sr = 48000;
   // 4 s at -14 LUFS + 4 s at -34 LUFS (20 dB quieter -> excluded by -10 LU relative gate)
   const loudAmp = Math.pow(10, -14 / 20);
@@ -177,12 +177,34 @@ test("Streaming normalization matrix: all 8 platforms behave per specification",
   // Apple Music (-16 target, desired +2 dB, fits cleanly in +2 dB headroom)
   assert.ok(Math.abs(quietMatrix.byId["apple-music"].gainChangeDb - 2.0) < 1e-6);
   assert.ok(Math.abs(quietMatrix.byId["apple-music"].effectiveLufs - -16.0) < 1e-6);
-  // Spotify Loud (-11 target, boosts +7 dB -> projected peak +4.0 dBTP > -2.0 dBTP -> Limiter engaged!)
+  // Spotify Loud (-11 target, boosts +7 dB -> projected peak +4.0 dB > -1.0 dB -> Limiter engaged!)
   assert.ok(Math.abs(quietMatrix.byId["spotify-loud"].gainChangeDb - 7.0) < 1e-6);
   assert.equal(quietMatrix.byId["spotify-loud"].limiterTriggered, true);
-  assert.ok(Math.abs(quietMatrix.byId["spotify-loud"].effectiveTruePeakDbtp - -2.0) < 1e-6);
-  assert.ok(Math.abs(quietMatrix.byId["spotify-loud"].limiterReductionDb - 6.0) < 1e-6);
+  assert.ok(Math.abs(quietMatrix.byId["spotify-loud"].effectiveTruePeakDbtp - -1.0) < 1e-6);
+  assert.ok(Math.abs(quietMatrix.byId["spotify-loud"].limiterReductionDb - 5.0) < 1e-6);
   assert.equal(quietMatrix.byId["spotify-loud"].codecCeilingRisk, "caution");
+});
+
+test("Spotify Loud limiter follows the published -1 dB sample-value threshold", () => {
+  // -13 LUFS boosted 2 dB. Sample peak -3.2 -> -1.2 dB: below -1 dB, so no limiting,
+  // even though the true peak lands at -0.8 dBTP.
+  const under = evaluateStreamingMatrix({
+    integratedLufs: -13.0,
+    truePeakEstimateDbtp: -2.8,
+    samplePeakDbfs: -3.2,
+  }).byId["spotify-loud"];
+  assert.equal(under.limiterTriggered, false);
+  assert.ok(Math.abs(under.effectiveTruePeakDbtp - -0.8) < 1e-6);
+
+  // Sample peak -2.5 -> -0.5 dB: 0.5 dB over the threshold
+  const over = evaluateStreamingMatrix({
+    integratedLufs: -13.0,
+    truePeakEstimateDbtp: -2.3,
+    samplePeakDbfs: -2.5,
+  }).byId["spotify-loud"];
+  assert.equal(over.limiterTriggered, true);
+  assert.ok(Math.abs(over.limiterReductionDb - 0.5) < 1e-6);
+  assert.equal(over.ceilingDbtp, -1.0);
 });
 
 test("Codec clip-risk detection at -1.0 dBTP threshold", () => {

@@ -1,6 +1,6 @@
 /**
  * @tapetown-audio/stream-norm
- * Zero-dependency ITU-R BS.1770-4 / EBU R128 loudness analyzer,
+ * Zero-dependency ITU-R BS.1770 / EBU R128 loudness analyzer,
  * 8-platform streaming normalization simulator, WAV reader/writer,
  * and Dynamic vs. Crushed mastering demo generator.
  */

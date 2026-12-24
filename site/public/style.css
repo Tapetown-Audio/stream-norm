@@ -310,7 +310,7 @@ kbd {
   color: var(--muted);
 }
 
-/* Metric Strip (BS.1770-4 / EBU R128) */
+/* Metric Strip (BS.1770 / EBU R128) */
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);

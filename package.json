@@ -2,7 +2,7 @@
   "name": "stream-norm",
   "version": "1.0.0",
   "private": true,
-  "description": "Zero-dependency ITU-R BS.1770-4 / EBU R128 loudness analyzer, 8-platform streaming normalization simulator, and browser headroom lab (@tapetown-audio/stream-norm) by Tapetown Studio.",
+  "description": "Zero-dependency ITU-R BS.1770 / EBU R128 loudness analyzer, 8-platform streaming normalization simulator, and browser headroom lab (@tapetown-audio/stream-norm) by Tapetown Studio.",
   "type": "module",
   "scripts": {
     "test": "node --test packages/core/test/stream-norm.test.js",

@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software or reference its documentation, please cite it using this metadata."
-title: "stream-norm: ITU-R BS.1770-4 / EBU R128 Streaming Normalization Simulator and Headroom Lab"
-abstract: "Zero-dependency ESM library and browser-local mastering utility implementing ITU-R BS.1770-4 K-weighted Integrated LUFS, EBU R128 Tech 3342 Loudness Range (LRA), 4x polyphase FIR True Peak (dBTP), Peak-to-Loudness Ratio (PLR), WAV parsing, and real-time 8-platform streaming normalization simulation across Spotify Normal, Spotify Loud, Apple Music Sound Check, YouTube, Tidal, Amazon Music, Deezer, and Bandcamp."
+title: "stream-norm: ITU-R BS.1770 / EBU R128 Streaming Normalization Simulator and Headroom Lab"
+abstract: "Zero-dependency ESM library and browser-local mastering utility implementing ITU-R BS.1770 K-weighted Integrated LUFS, EBU R128 Tech 3342 Loudness Range (LRA), 4x polyphase FIR True Peak (dBTP), Peak-to-Loudness Ratio (PLR), WAV parsing, and real-time 8-platform streaming normalization simulation across Spotify Normal, Spotify Loud, Apple Music Sound Check, YouTube, Tidal, Amazon Music, Deezer, and Bandcamp."
 type: software
 authors:
   - family-names: "Bredvig"

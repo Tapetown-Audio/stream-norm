@@ -222,7 +222,7 @@ function applyLiveRoutingGains(immediate = false) {
     state.nodes.gainB.gain.cancelScheduledValues(now);
     state.nodes.gainB.gain.setTargetAtTime(gainB, now, tau);
   }
-  // Crossfade between direct bus and Spotify Loud -2 dBTP limiter bus
+  // Crossfade between direct bus and Spotify Loud limiter bus
   state.nodes.dryBusGain.gain.cancelScheduledValues(now);
   state.nodes.dryBusGain.gain.setTargetAtTime(useLim ? 0 : 1, now, tau);
   state.nodes.limBusGain.gain.cancelScheduledValues(now);
@@ -327,9 +327,9 @@ async function startPlayback(fromSec = null) {
   const dryBusGain = ctx.createGain();
   const limBusGain = ctx.createGain();
 
-  // Models Spotify Loud's -2.0 dBTP limiter (5 ms attack, 100 ms release) when engaged
+  // Models Spotify Loud's limiter: -1 dB threshold, 5 ms attack, 100 ms decay when engaged
   const limiter = ctx.createDynamicsCompressor();
-  limiter.threshold.value = -2.0;
+  limiter.threshold.value = -1.0;
   limiter.knee.value = 0.5;
   limiter.ratio.value = 20;
   limiter.attack.value = 0.005;
@@ -547,7 +547,7 @@ function renderLiveStatusBox() {
 
   els.liveStatusTitle.textContent = `${sim.name} | ${slotTag}: ${tr.name}`;
   const limText = sim.limiterTriggered
-    ? ` | Spotify Limiter Engaged (-${sim.limiterReductionDb.toFixed(1)} dB at -2.0 dBTP)`
+    ? ` | Spotify Limiter Engaged (-${sim.limiterReductionDb.toFixed(1)} dB at -1 dB)`
     : "";
   els.liveStatusDetail.textContent = `Active gain: ${formatSignedDb(sim.gainChangeDb)} | Playback loudness: ${fmtNum(sim.effectiveLufs, "LUFS")} | Playback peak: ${fmtNum(sim.effectiveTruePeakDbtp, "dBTP")}${limText}`;
   els.liveStatusChip.className = riskChipClass(sim.codecCeilingRisk, sim.limiterTriggered);
@@ -845,7 +845,6 @@ function renderHeadroomChart() {
     return peakLeft + ((clamped - minPeak) / (maxPeak - minPeak)) * (peakRight - peakLeft);
   };
   const safePeakX = mapPeakX(-1.0);
-  const loudLimPeakX = mapPeakX(-2.0);
   const zeroPeakX = mapPeakX(0.0);
 
   // Panel headers
@@ -1088,20 +1087,6 @@ function renderHeadroomChart() {
     createSvgEl(
       "text",
       {
-        x: loudLimPeakX - 10,
-        y: H - 6,
-        "text-anchor": "end",
-        "font-family": "IBM Plex Mono, monospace",
-        "font-size": 9.5,
-        fill: "#525252",
-      },
-      "-2.0 lim"
-    )
-  );
-  svg.appendChild(
-    createSvgEl(
-      "text",
-      {
         x: zeroPeakX,
         y: H - 6,
         "text-anchor": "start",
@@ -1166,7 +1151,7 @@ async function loadFilesIntoSlots(files, preferredSlot) {
   const list = Array.from(files || []);
   if (list.length === 0) return;
 
-  els.loadStatus.textContent = "Analyzing ITU-R BS.1770-4 loudness, LRA, and 4x True Peak...";
+  els.loadStatus.textContent = "Analyzing ITU-R BS.1770 loudness, LRA, and 4x True Peak...";
 
   try {
     if (list.length >= 2) {
