@@ -5,11 +5,11 @@
  * and lossy-codec true-peak risk across 8 real playback environments:
  *   1. Bandcamp / CD / Vinyl Reference (0.0 dB, unnormalized)
  *   2. Spotify (Normal, default, -14.0 LUFS, headroom-capped turn-up to -1.0 dBTP)
- *   3. Spotify (Loud, -11.0 LUFS, engages Spotify limiter above -2.0 dBTP when boosting)
+ *   3. Spotify (Loud, -11.0 LUFS, engages Spotify's limiter at -1 dB sample peak when boosting)
  *   4. Apple Music (Sound Check, approx. -16.0 LUFS, -1.0 dBTP ADM spec)
  *   5. YouTube (-14.0 LUFS, turn-down only)
  *   6. Tidal (-14.0 LUFS, turn-down only)
- *   7. Amazon Music (-14.0 LUFS, turn-down only)
+ *   7. Amazon Music (-14.0 LUFS, turns loud music down; quieter music is shown unchanged)
  *   8. Deezer (-15.0 LUFS, headroom-capped turn-up to -1.0 dBTP)
  */
 
@@ -53,11 +53,11 @@ export const STREAMING_PLATFORMS = Object.freeze([
     shortName: "Spotify Loud",
     targetLufs: -11.0,
     mode: "limited-boost",
-    modeLabel: "Boosts to -11 with -2 dBTP limiter",
-    ceilingDbtp: -2.0,
+    modeLabel: "Boosts to -11, limiter at -1 dB",
+    ceilingDbtp: -1.0,
     maxRecommendedTruePeakDbtp: -2.0,
     description:
-      "Spotify Loud setting (-11 LUFS). Turns loud masters down; boosts quieter tracks toward -11 LUFS and engages Spotify's limiter whenever boosted True Peak exceeds -2.0 dBTP.",
+      "Spotify Loud setting (-11 LUFS). Turns loud masters down; boosts quieter tracks toward -11 LUFS and Spotify's limiter engages when boosted sample peaks pass -1 dB (support.spotify.com, loudness normalization).",
   }),
   Object.freeze({
     id: "apple-music",
@@ -105,11 +105,12 @@ export const STREAMING_PLATFORMS = Object.freeze([
     shortName: "Amazon Music",
     targetLufs: -14.0,
     mode: "turn-down-only",
-    modeLabel: "Turn-down only (never boosts)",
+    modeLabel: "Turns down, turn-up not known",
+    turnUpUnknown: true,
     ceilingDbtp: -1.0,
     maxRecommendedTruePeakDbtp: -1.0,
     description:
-      "Amazon Music loudness normalization (-14 LUFS). Turns louder masters down and does not turn quieter tracks up.",
+      "Amazon Music loudness normalization (-14 LUFS). Turns louder masters down. The measurement behind the figure does not say what happens to quieter tracks, so they are shown unchanged.",
   }),
   Object.freeze({
     id: "deezer",
@@ -143,7 +144,7 @@ export function formatSignedDb(val, decimals = 1) {
  * Evaluates a single platform's normalization effect on measured loudness metrics.
  *
  * @param {typeof STREAMING_PLATFORMS[number]} platform
- * @param {{ integratedLufs: number, truePeakEstimateDbtp: number, isSilent?: boolean }} metrics
+ * @param {{ integratedLufs: number, truePeakEstimateDbtp: number, samplePeakDbfs?: number, isSilent?: boolean }} metrics
  * @returns {{
  *   platformId: string,
  *   keyIndex: number,
@@ -167,6 +168,8 @@ export function formatSignedDb(val, decimals = 1) {
 export function simulatePlatform(platform, metrics) {
   const lufs = metrics?.integratedLufs ?? -Infinity;
   const rawTruePeak = metrics?.truePeakEstimateDbtp ?? -Infinity;
+  // Spotify documents its limiter threshold in sample values, so use the sample peak when it is measured
+  const rawSamplePeak = Number.isFinite(metrics?.samplePeakDbfs) ? metrics.samplePeakDbfs : rawTruePeak;
   const isSilent = Boolean(metrics?.isSilent) || !Number.isFinite(lufs);
 
   if (isSilent) {
@@ -221,15 +224,15 @@ export function simulatePlatform(platform, metrics) {
         gainChangeDb = rawDelta;
         effectiveTruePeakDbtp = rawTruePeak + gainChangeDb;
       } else {
-        // Spotify Loud boosts toward -11 LUFS and engages its limiter above -2.0 dBTP
+        // Spotify Loud boosts toward -11 LUFS and limits sample peaks above -1 dB
         gainChangeDb = rawDelta;
-        const projectedPeak = rawTruePeak + gainChangeDb;
-        if (projectedPeak > platform.ceilingDbtp) {
+        const projectedSamplePeak = rawSamplePeak + gainChangeDb;
+        if (projectedSamplePeak > platform.ceilingDbtp) {
           limiterTriggered = true;
-          limiterReductionDb = projectedPeak - platform.ceilingDbtp;
+          limiterReductionDb = projectedSamplePeak - platform.ceilingDbtp;
           effectiveTruePeakDbtp = platform.ceilingDbtp;
         } else {
-          effectiveTruePeakDbtp = projectedPeak;
+          effectiveTruePeakDbtp = rawTruePeak + gainChangeDb;
         }
       }
     }
@@ -259,7 +262,7 @@ export function simulatePlatform(platform, metrics) {
       plainSummary = `Raw playback at ${lufs.toFixed(1)} LUFS (0.0 dB change). Headroom is clean for lossless and lossy downloads.`;
     }
   } else if (limiterTriggered) {
-    plainSummary = `Boosted ${formatSignedDb(gainChangeDb)} toward ${platform.targetLufs.toFixed(0)} LUFS; Spotify Limiter engaged (~${limiterReductionDb.toFixed(1)} dB peak reduction at -2.0 dBTP).`;
+    plainSummary = `Boosted ${formatSignedDb(gainChangeDb)} toward ${platform.targetLufs.toFixed(0)} LUFS; Spotify Limiter engaged (~${limiterReductionDb.toFixed(1)} dB peak reduction at -1 dB).`;
   } else if (gainChangeDb < -0.15) {
     const base = `Turned down ${Math.abs(gainChangeDb).toFixed(1)} dB to ${effectiveLufs.toFixed(1)} LUFS.`;
     plainSummary =
@@ -273,7 +276,10 @@ export function simulatePlatform(platform, metrics) {
       plainSummary = `Boosted ${formatSignedDb(gainChangeDb)} cleanly to ${effectiveLufs.toFixed(1)} LUFS without engaging a limiter.`;
     }
   } else if (platform.mode === "turn-down-only" && lufs < platform.targetLufs - 0.15) {
-    plainSummary = `Left untouched at 0.0 dB (${Math.abs(platform.targetLufs - lufs).toFixed(1)} dB below ${platform.targetLufs.toFixed(0)} LUFS target; platform never boosts).`;
+    const below = `${Math.abs(platform.targetLufs - lufs).toFixed(1)} dB below ${platform.targetLufs.toFixed(0)} LUFS target`;
+    plainSummary = platform.turnUpUnknown
+      ? `Shown at 0.0 dB (${below}; we have no source on whether quiet tracks are turned up).`
+      : `Left untouched at 0.0 dB (${below}; platform never boosts).`;
   } else {
     plainSummary =
       codecCeilingRisk === "clip-risk"

@@ -68,6 +68,7 @@ export interface StreamingPlatformSpec {
   readonly targetLufs: number | null;
   readonly mode: PlatformMode;
   readonly modeLabel: string;
+  readonly turnUpUnknown?: boolean;
   readonly ceilingDbtp: number;
   readonly maxRecommendedTruePeakDbtp: number;
   readonly description: string;
@@ -189,3 +190,16 @@ export function generateDynamicVsCrushedDemo(options?: {
   sampleRate?: number;
   durationSec?: number;
 }): DemoGenerationResult;
+
+export const SPOTIFY_LOUD_LIMITER: Readonly<{
+  threshold: number;
+  knee: number;
+  ratio: number;
+  attack: number;
+  release: number;
+}>;
+export function compressorMakeupDb(thresholdDb: number, ratio: number): number;
+export function createSpotifyLoudLimiter(ctx: BaseAudioContext): {
+  input: DynamicsCompressorNode;
+  output: GainNode;
+};
