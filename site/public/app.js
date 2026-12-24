@@ -6,13 +6,10 @@ import {
   formatNormalizationReport,
   parseWav,
   generateDynamicVsCrushedDemo,
+  createSpotifyLoudLimiter,
 } from "./core/index.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-
-// DynamicsCompressorNode adds its own makeup gain, about 0.5 dB at a -1 dB threshold and 20:1.
-// Take it back out so Spotify Loud plays at the gain the readout shows.
-const LIMITER_MAKEUP_TRIM = 10 ** (-0.49 / 20);
 
 const state = {
   tracks: { a: null, b: null },
@@ -230,7 +227,7 @@ function applyLiveRoutingGains(immediate = false) {
   state.nodes.dryBusGain.gain.cancelScheduledValues(now);
   state.nodes.dryBusGain.gain.setTargetAtTime(useLim ? 0 : 1, now, tau);
   state.nodes.limBusGain.gain.cancelScheduledValues(now);
-  state.nodes.limBusGain.gain.setTargetAtTime(useLim ? LIMITER_MAKEUP_TRIM : 0, now, tau);
+  state.nodes.limBusGain.gain.setTargetAtTime(useLim ? 1 : 0, now, tau);
 }
 
 function stopPlayback(resetHead = false) {
@@ -262,7 +259,8 @@ function stopPlayback(resetHead = false) {
       state.nodes.gainB,
       state.nodes.sumBus,
       state.nodes.dryBusGain,
-      state.nodes.limiter,
+      state.nodes.limiter.input,
+      state.nodes.limiter.output,
       state.nodes.limBusGain,
     ]) {
       if (node) {
@@ -331,19 +329,13 @@ async function startPlayback(fromSec = null) {
   const dryBusGain = ctx.createGain();
   const limBusGain = ctx.createGain();
 
-  // Models Spotify Loud's limiter: -1 dB threshold, 5 ms attack, 100 ms decay when engaged
-  const limiter = ctx.createDynamicsCompressor();
-  limiter.threshold.value = -1.0;
-  limiter.knee.value = 0.5;
-  limiter.ratio.value = 20;
-  limiter.attack.value = 0.005;
-  limiter.release.value = 0.1;
+  const limiter = createSpotifyLoudLimiter(ctx);
 
   sumBus.connect(dryBusGain);
   dryBusGain.connect(ctx.destination);
 
-  sumBus.connect(limiter);
-  limiter.connect(limBusGain);
+  sumBus.connect(limiter.input);
+  limiter.output.connect(limBusGain);
   limBusGain.connect(ctx.destination);
 
   const nodes = {
@@ -386,7 +378,7 @@ async function startPlayback(fromSec = null) {
 
   const useLim = isLimiterActiveNow();
   dryBusGain.gain.value = useLim ? 0 : 1;
-  limBusGain.gain.value = useLim ? LIMITER_MAKEUP_TRIM : 0;
+  limBusGain.gain.value = useLim ? 1 : 0;
 
   const when = ctx.currentTime + 0.01;
   state.nodes = nodes;

@@ -15,7 +15,7 @@ Made by Tapetown Studio (https://www.tapetownstudio.com/), an independent mixing
   - Apple Music Sound Check (`-16.0 LUFS`, reported by third parties, not published by Apple, `-1.0 dBTP` Apple Digital Masters headroom check)
   - YouTube (`-14.0 LUFS`, turn-down only, third-party measurement)
   - Tidal (`-14.0 LUFS`, turn-down only, third-party measurement)
-  - Amazon Music (`-14.0 LUFS`, third-party measurement; turn-down only is assumed)
+  - Amazon Music (`-14.0 LUFS`, third-party measurement of how far loud music is turned down; no source for quieter music, which is shown unchanged)
   - Deezer (`-15.0 LUFS`, turns down loud masters and caps turn-up to `-1.0 dBTP`)
 - Real-time platform auditioning and charts: Click any platform button or table row (or press keys `1`-`8`, `A`/`B`, `Space`) to hear exact normalized gain live, inspect the dual-panel SVG gain-penalty and True Peak chart, and copy a plain-text loudness report.
 - Open-source library: Zero-dependency ESM package `@tapetown-audio/stream-norm` under MIT license at https://github.com/Tapetown-Audio/stream-norm

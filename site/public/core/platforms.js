@@ -9,7 +9,7 @@
  *   4. Apple Music (Sound Check, approx. -16.0 LUFS, -1.0 dBTP ADM spec)
  *   5. YouTube (-14.0 LUFS, turn-down only)
  *   6. Tidal (-14.0 LUFS, turn-down only)
- *   7. Amazon Music (-14.0 LUFS, turn-down only)
+ *   7. Amazon Music (-14.0 LUFS, turns loud music down; quieter music is shown unchanged)
  *   8. Deezer (-15.0 LUFS, headroom-capped turn-up to -1.0 dBTP)
  */
 
@@ -105,11 +105,12 @@ export const STREAMING_PLATFORMS = Object.freeze([
     shortName: "Amazon Music",
     targetLufs: -14.0,
     mode: "turn-down-only",
-    modeLabel: "Turn-down only (never boosts)",
+    modeLabel: "Turns down, turn-up not known",
+    turnUpUnknown: true,
     ceilingDbtp: -1.0,
     maxRecommendedTruePeakDbtp: -1.0,
     description:
-      "Amazon Music loudness normalization (-14 LUFS). Turns louder masters down and does not turn quieter tracks up.",
+      "Amazon Music loudness normalization (-14 LUFS). Turns louder masters down. The measurement behind the figure does not say what happens to quieter tracks, so they are shown unchanged.",
   }),
   Object.freeze({
     id: "deezer",
@@ -275,7 +276,10 @@ export function simulatePlatform(platform, metrics) {
       plainSummary = `Boosted ${formatSignedDb(gainChangeDb)} cleanly to ${effectiveLufs.toFixed(1)} LUFS without engaging a limiter.`;
     }
   } else if (platform.mode === "turn-down-only" && lufs < platform.targetLufs - 0.15) {
-    plainSummary = `Left untouched at 0.0 dB (${Math.abs(platform.targetLufs - lufs).toFixed(1)} dB below ${platform.targetLufs.toFixed(0)} LUFS target; platform never boosts).`;
+    const below = `${Math.abs(platform.targetLufs - lufs).toFixed(1)} dB below ${platform.targetLufs.toFixed(0)} LUFS target`;
+    plainSummary = platform.turnUpUnknown
+      ? `Shown at 0.0 dB (${below}; we have no source on whether quiet tracks are turned up).`
+      : `Left untouched at 0.0 dB (${below}; platform never boosts).`;
   } else {
     plainSummary =
       codecCeilingRisk === "clip-risk"

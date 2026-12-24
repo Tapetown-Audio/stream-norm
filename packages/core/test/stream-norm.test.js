@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import {
   analyzeLoudness,
@@ -13,6 +14,7 @@ import {
   parseWav,
   encodeWav,
   generateDynamicVsCrushedDemo,
+  createSpotifyLoudLimiter,
 } from "../src/index.js";
 
 function makeSine(freqHz, sampleRate, durationSec, amplitude, phaseRad = 0) {
@@ -153,7 +155,7 @@ test("Streaming normalization matrix: all 8 platforms behave per specification",
   }
 
   // Case 2: Quiet dynamic master (-18.0 LUFS, -3.0 dBTP)
-  // Verifies YouTube/Tidal/Amazon turn-down-only vs Spotify Normal headroom cap vs Spotify Loud limiter
+  // Verifies YouTube/Tidal turn-down-only, Amazon shown unchanged, vs Spotify Normal headroom cap vs Spotify Loud limiter
   const quietMatrix = evaluateStreamingMatrix({
     integratedLufs: -18.0,
     truePeakEstimateDbtp: -3.0,
@@ -344,4 +346,43 @@ test("K-weighting coefficients reject invalid sample rates and simulatePlatform 
   assert.equal(sim.gainChangeDb, 0);
   assert.equal(sim.limiterTriggered, false);
   assert.equal(sim.codecCeilingRisk, "safe");
+});
+
+test("Spotify Loud limiter uses Spotify's figures and plays quiet audio at the shown gain", () => {
+  const param = () => ({ value: 0 });
+  const ctx = {
+    createGain: () => ({ gain: { value: 1 }, connect() {} }),
+    createDynamicsCompressor: () => ({
+      threshold: param(),
+      knee: param(),
+      ratio: param(),
+      attack: param(),
+      release: param(),
+      connect(target) {
+        this.next = target;
+      },
+    }),
+  };
+  const { input, output } = createSpotifyLoudLimiter(ctx);
+  // support.spotify.com, loudness normalization: -1 dB, 5 ms attack, 100 ms decay
+  assert.equal(input.threshold.value, -1);
+  assert.equal(input.attack.value, 0.005);
+  assert.equal(input.release.value, 0.1);
+  assert.equal(input.knee.value, 0, "the makeup trim is only exact for a hard knee");
+
+  // Web Audio API makeup gain at -1 dB and 20:1: 0 dBFS comes out at -0.95 dB, and 0.95 * 0.6 = 0.57 dB
+  assert.equal(input.next, output);
+  assert.ok(Math.abs(20 * Math.log10(output.gain.value) + 0.57) < 1e-9);
+
+  const app = readFileSync(new URL("../../../site/public/app.js", import.meta.url), "utf8");
+  assert.match(app, /createSpotifyLoudLimiter\(ctx\)/);
+  assert.doesNotMatch(app, /createDynamicsCompressor/);
+});
+
+test("Amazon Music does not claim to know what happens to quiet tracks", () => {
+  const quiet = { integratedLufs: -18, truePeakEstimateDbtp: -3 };
+  const { byId } = evaluateStreamingMatrix(quiet);
+  assert.match(byId["amazon-music"].plainSummary, /no source on whether quiet tracks are turned up/);
+  assert.doesNotMatch(byId["amazon-music"].modeLabel, /never/);
+  assert.match(byId["youtube"].plainSummary, /platform never boosts/);
 });

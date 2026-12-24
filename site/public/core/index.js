@@ -24,6 +24,12 @@ export {
   formatNormalizationReport,
 } from "./platforms.js";
 
+export {
+  SPOTIFY_LOUD_LIMITER,
+  compressorMakeupDb,
+  createSpotifyLoudLimiter,
+} from "./playback.js";
+
 export { parseWav, encodeWav } from "./wav.js";
 
 export { generateDynamicVsCrushedDemo } from "./demo.js";

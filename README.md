@@ -20,7 +20,7 @@ Built by [Tapetown Studio](https://www.tapetownstudio.com/) (mix studio in centr
   4. **Apple Music (Sound Check)** (approx. `-16.0 LUFS`, reported by third parties, Apple publishes no LUFS figure; flags raw True Peak above `-1.0 dBTP`, since Apple recommends at least 1 dB of headroom)
   5. **YouTube** (`-14.0 LUFS`, turn-down only: `Math.min(0, -14 - lufs)`)
   6. **Tidal** (`-14.0 LUFS`, turn-down only)
-  7. **Amazon Music** (`-14.0 LUFS`, turn-down only)
+  7. **Amazon Music** (`-14.0 LUFS`, turns loud music down; the source does not say whether quieter music is turned up, so it is shown unchanged)
   8. **Deezer** (`-15.0 LUFS`, turns down loud masters and caps upward gain to `-1.0 dBTP`)
 - **Codec Ceiling Risk**: Flags raw True Peak above `-1.0 dBTP` (`clip-risk`) because lossy AAC, Ogg Vorbis, and Opus encoding runs before playback normalization metadata is applied and can add 0.5 to 1.5 dB of inter-sample overshoot.
 - **Built-in Dynamic vs. Crushed Demo**: Deterministic stereo rhythm groove calibrated to Master A (`-11.5 LUFS, PLR 10.2 dB, -1.3 dBTP`) vs. Master B (`-6.2 LUFS, PLR 6.1 dB, -0.1 dBTP`).
